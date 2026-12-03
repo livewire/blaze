@@ -40,4 +40,5 @@ test('renders attributes', function ($source, $expected) {
     'short bound' => [':$foo', ':foo="$foo"'],
     'valueless' => ['disabled', 'disabled'],
     'single quotes' => ["foo='bar'", "foo='bar'"],
+    'escaped bound' => ['::foo="bar"', '::foo="bar"'],
 ]);

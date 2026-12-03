@@ -32,7 +32,7 @@ class Attribute
             return $this->name;
         }
 
-        $output = $this->prefix . $this->name;
+        $output = ($this->prefix === '::' ? ':' : $this->prefix) . $this->name;
 
         if ($this->prefix !== ':$') {
             $output .= '=' . $this->quotes . $this->value . $this->quotes;
