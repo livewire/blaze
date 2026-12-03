@@ -21,6 +21,11 @@ test('basic', fn () => compare(<<<'BLADE'
     ['disabled' => false],
 ));
 
+test('escaped bound attribute', fn () => compare(<<<'BLADE'
+    <x-input-aware-no-blaze ::class="open ? 'active' : ''" />
+    BLADE
+));
+
 test('aware', fn () => compare(<<<'BLADE'
     <x-wrapper type="number">
         <x-input-aware />
