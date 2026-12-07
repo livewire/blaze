@@ -5,6 +5,9 @@ use FluxPro\FluxProServiceProvider;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Illuminate\View\ComponentAttributeBag;
 use Livewire\LivewireServiceProvider;
 
@@ -121,3 +124,39 @@ test('delegate component forwards props to non-Blaze target inside Blade compone
 
     compare('<x-delegated-wrapper foo-bar="outer" />');
 });
+
+test('button and menu item with a null bound href or tooltip', function (string $template, array $data) {
+    compare($template, $data);
+})->with([
+    'button href' => ['<flux:button :href="$href">Download</flux:button>', ['href' => null]],
+    'menu item href' => ['<flux:menu.item :href="$href">Download</flux:menu.item>', ['href' => null]],
+    'button tooltip' => ['<flux:button :tooltip="$tooltip">Save</flux:button>', ['tooltip' => null]],
+]);
+
+/**
+ * Checks that a select shows the invalid state of the request rendering it, not of the one that compiled it
+ */
+test('select shows the invalid state of the request rendering it', function (string $template, array $data) {
+    $withError = (new ViewErrorBag)->put('default', new MessageBag(['status' => ['Required.']]));
+
+    // Compiled on a request without errors, then rendered with one
+    View::share('errors', new ViewErrorBag);
+    Blade::render($template, $data);
+    View::share('errors', $withError);
+    expect(Blade::render($template, $data))->toContain('aria-invalid="true"');
+
+    // Compiled on a request with an error, then rendered without one
+    $template .= ' ';
+    View::share('errors', $withError);
+    Blade::render($template, $data);
+    View::share('errors', new ViewErrorBag);
+    expect(Blade::render($template, $data))->not->toContain('aria-invalid');
+})->with([
+    'echoed wire:model' => ['<flux:select wire:model="{{ $model }}"></flux:select>', ['model' => 'status']],
+    'bound wire:model' => ['<flux:select :wire:model="$model"></flux:select>', ['model' => 'status']],
+    'static wire:model' => ['<flux:select wire:model="status"></flux:select>', []],
+    'static name' => ['<flux:select name="status"></flux:select>', []],
+    'static wire:model with label' => ['<flux:select label="Status" wire:model="status"></flux:select>', []],
+    'echoed wire:model.live with searchable and clearable' => ['<flux:select wire:model.live="{{ $model }}" placeholder="Pick" searchable clearable></flux:select>', ['model' => 'status']],
+    'input with static wire:model' => ['<flux:input wire:model="status" />', []],
+]);

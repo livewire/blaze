@@ -5,6 +5,7 @@ namespace Livewire\Blaze\Compiler;
 use Livewire\Blaze\BladeService;
 use Livewire\Blaze\BlazeManager;
 use Livewire\Blaze\Compiler\DirectiveCompiler;
+use Livewire\Blaze\Support\Directives;
 use Livewire\Blaze\Support\Utils;
 use Illuminate\Support\Arr;
 
@@ -78,7 +79,7 @@ class Wrapper
         $output .= '?>' . "\n";
 
         $compiled = DirectiveCompiler::make()
-            ->directive('props', $this->propsCompiler->compile(...))
+            ->directive('props', fn ($expression) => $this->propsCompiler->compile($expression) . $this->compileFoldableProps($source))
             ->directive('aware', $this->awareCompiler->compile(...))
             ->compile($compiled);
 
@@ -101,6 +102,34 @@ class Wrapper
         return $output;
     }
     
+    /**
+     * While folding, stop when a prop not declared safe holds a placeholder, like the folder does for
+     * the component's own attributes. This covers attributes forwarded to child components as props.
+     */
+    protected function compileFoldableProps(string $source): string
+    {
+        if (! $this->manager->isFolding()) {
+            return '';
+        }
+
+        $directives = new Directives($source);
+        $safe = Arr::wrap($directives->blaze('safe'));
+
+        if (in_array('*', $safe)) {
+            return '';
+        }
+
+        $props = array_diff($directives->props(), $safe);
+
+        if ($props === []) {
+            return '';
+        }
+
+        $values = implode(', ', array_map(fn ($prop) => "'{$prop}' => \${$prop}", $props));
+
+        return '<?php \Livewire\Blaze\Runtime\BlazeRuntime::ensureFoldableProps([' . $values . ']); ?>';
+    }
+
     protected function globalVariables(string $source, string $compiled): string
     {
         $output = '';

@@ -449,6 +449,8 @@ Finally, Blaze substitutes the original expression back into the HTML:
 
 By default, Blaze errs on the side of caution and aborts folding when dynamic values are detected in attributes defined in `@props`. This prevents many common mistakes but can be overly restrictive. Similarly, slots are always considered pass-through, which may not suit every case.
 
+The same applies to the components a folded component renders: when it passes a dynamic attribute on to a child component's prop, for example through `:attributes="$attributes"`, folding aborts unless the child marks that prop as `safe`. Folding also aborts when a child component reads `$errors`.
+
 You may fine-tune this behavior using the `safe` and `unsafe` parameters of the `@blaze` directive.
 
 ### Using `safe`

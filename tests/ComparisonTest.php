@@ -180,3 +180,10 @@ test('duplicate attribute', fn () => compare(<<<'BLADE'
     <x-input type="email" type="number" />
     BLADE
 ));
+
+/**
+ * Checks that a dynamic attribute a folded component forwards to a child's prop is decided at runtime
+ */
+test('forwarded attribute used as a child prop', function (?string $href) {
+    compare('<x-foldable.forwarding-button :href="$href">Go</x-foldable.forwarding-button>', ['href' => $href]);
+})->with([null, '/go']);
