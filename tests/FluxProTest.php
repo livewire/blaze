@@ -140,3 +140,10 @@ test('select listbox option with bound avatar attribute', fn () => compare(<<<'B
     </flux:select>
     BLADE, ['value' => 'a"b<c>&d\'e']
 ));
+
+test('accordion item with dynamic heading keeps the transition', fn () => compare(<<<'BLADE'
+    <flux:accordion transition>
+        <flux:accordion.item heading="{{ __('Dynamic') }}">Body</flux:accordion.item>
+    </flux:accordion>
+    BLADE
+));

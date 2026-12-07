@@ -33,6 +33,7 @@ class BlazeManager
     
     protected $foldedEvents = [];
     protected $expiredMemo = [];
+    protected $awareTemplates = [];
 
     protected Parser $parser;
     protected Walker $walker;
@@ -74,11 +75,14 @@ class BlazeManager
         $clean = $this->blade->preStoreUncompiledBlocks($clean);
         $clean = $this->blade->compileComments($clean);
 
+        $directives = new Directives($source);
+        $isComponent = $path && ($directives->blaze() || $this->config->shouldCompile($path));
+
         $dataStack = [];
 
         $ast = $this->walker->walk(
             nodes: $this->parser->parse($clean),
-            preCallback: function ($node) use (&$dataStack) {
+            preCallback: function ($node) use (&$dataStack, $isComponent) {
                 if ($node instanceof ComponentNode && $node->children) {
                     $dataStack[] = $node->attributes;
 
@@ -87,6 +91,7 @@ class BlazeManager
 
                 if ($node instanceof ComponentNode) {
                     $node->setParentsAttributes(array_merge(...$dataStack));
+                    $node->inComponentTemplate = $isComponent;
                 }
 
                 return $node;
@@ -117,9 +122,7 @@ class BlazeManager
 
         $output = $this->render($ast);
 
-        $directives = new Directives($source);
-
-        if ($path && ($directives->blaze() || $this->config->shouldCompile($path))) {
+        if ($isComponent) {
             $output = $this->wrapper->wrap($output, $path, $source);
         } elseif ($this->isDebugging() && ! $this->isFolding() && $path) {
             $output = $this->instrumenter->profileView($output, $path, $source);
@@ -417,6 +420,11 @@ class BlazeManager
                     return true;
                 }
 
+                // A child that isn't folded renders its own template at runtime, inside this component
+                if ($this->templateAwareProps($source)) {
+                    return true;
+                }
+
                 if ($this->hasAwareDescendant($child)) {
                     return true;
                 }
@@ -431,11 +439,48 @@ class BlazeManager
     }
 
     /**
+     * Get the @aware props read by the components a component's own template renders.
+     *
+     * Delegate components are skipped, their variants read @aware from the component delegating to them.
+     */
+    public function templateAwareProps(ComponentSource $source): array
+    {
+        if (isset($this->awareTemplates[$source->path])) {
+            return $this->awareTemplates[$source->path];
+        }
+
+        if (! $source->exists()) {
+            return [];
+        }
+
+        // Guards against components that render themselves
+        $this->awareTemplates[$source->path] = [];
+
+        $props = [];
+        $nodes = $this->parser->parse($this->blade->compileComments($source->content()));
+
+        while ($node = array_shift($nodes)) {
+            if ($node instanceof ComponentNode) {
+                $child = ComponentSource::for($this->blade->componentNameToPath($node->name));
+
+                $props = array_merge($props, $child->directives->aware(), $this->templateAwareProps($child));
+            }
+
+            if ($node instanceof ComponentNode || $node instanceof SlotNode) {
+                array_push($nodes, ...$node->children);
+            }
+        }
+
+        return $this->awareTemplates[$source->path] = array_values(array_unique($props));
+    }
+
+    /**
      * Reset all per-request mutable state.
      */
     public function flushState(): void
     {
         $this->foldedEvents = [];
         $this->expiredMemo = [];
+        $this->awareTemplates = [];
     }
 }

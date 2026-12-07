@@ -180,3 +180,24 @@ test('duplicate attribute', fn () => compare(<<<'BLADE'
     <x-input type="email" type="number" />
     BLADE
 ));
+
+test('foldable aware child inside a compiled component', fn () => compare(<<<'BLADE'
+    <x-foldable.accordion transition>
+        <x-foldable.accordion.item heading="Static">Body</x-foldable.accordion.item>
+        <x-foldable.accordion.item heading="{{ $heading }}">Body</x-foldable.accordion.item>
+    </x-foldable.accordion>
+
+    <x-foldable.accordion :transition="$transition">
+        <x-foldable.accordion.item heading="{{ $heading }}">Body</x-foldable.accordion.item>
+    </x-foldable.accordion>
+
+    <x-foldable.accordion>
+        <x-foldable.accordion.item heading="{{ $heading }}" transition>Body</x-foldable.accordion.item>
+    </x-foldable.accordion>
+
+    <x-foldable.accordion transition>
+        <x-foldable.accordion.static-item>Body</x-foldable.accordion.static-item>
+    </x-foldable.accordion>
+    BLADE,
+    ['heading' => 'Dynamic', 'transition' => true],
+));
