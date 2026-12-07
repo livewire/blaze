@@ -85,6 +85,11 @@ class BlazeServiceProvider extends ServiceProvider
                 return;
             }
 
+            // Only when a render starts, as views compiled in different locales can't be mixed...
+            if ($blaze->isEnabled() && (fn () => $this->renderCount)->call($view->getFactory()) === 1) {
+                $blaze->useLocaleCompiledPath();
+            }
+
             if ($blaze->viewContainsExpiredFrontMatter($view)) {
                 $view->getEngine()->getCompiler()->compile($view->getPath());
             }
@@ -152,6 +157,13 @@ class BlazeServiceProvider extends ServiceProvider
     {
         $blade = $this->app->make(BladeService::class);
         $blaze = $this->app->make(BlazeManager::class);
+
+        // Views compiled outside of rendering (view:cache) go to the current locale's directory too...
+        $this->app->booted(function () use ($blaze) {
+            if ($blaze->isEnabled()) {
+                $blaze->useLocaleCompiledPath();
+            }
+        });
 
         $blade->earliestPreCompilationHook(function ($input, $path) use ($blade, $blaze) {
             if ($blade->containsLaravelExceptionView($input)) {

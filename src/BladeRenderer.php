@@ -31,7 +31,7 @@ class BladeRenderer
      */
     public function getTemporaryCachePath(): string
     {
-        return config('view.compiled').'/blaze';
+        return config('view.compiled').'/blaze/'.Utils::$locale;
     }
 
     /**

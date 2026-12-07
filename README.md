@@ -278,6 +278,8 @@ Blaze tries to avoid folding when it's likely to cause problems, but it cannot d
 
 > This applies to internal logic. Passing global state into the component via attributes or slots can be fine — however, there are exceptions. We'll explore these in the following sections.
 
+Translations (`__()`, `trans()`, `trans_choice()`, `@lang`) are the exception: they're folded in the current locale, and Blaze compiles views separately for each locale, so every locale gets its own translations.
+
 ### Static attributes 
 
 Let's explore the folding process with a simple example where everything works smoothly.

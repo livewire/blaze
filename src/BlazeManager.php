@@ -22,6 +22,7 @@ use Livewire\Blaze\Support\Directives;
 use Livewire\Blaze\Support\ComponentSource;
 use Livewire\Blaze\Parser\Nodes\SlotNode;
 use Livewire\Blaze\Support\AttributeParser;
+use Livewire\Blaze\Support\Utils;
 
 class BlazeManager
 {
@@ -30,6 +31,8 @@ class BlazeManager
 
     protected bool $throw = false;
     protected bool $folding = false;
+
+    protected ?string $locale = null;
     
     protected $foldedEvents = [];
     protected $expiredMemo = [];
@@ -337,6 +340,32 @@ class BlazeManager
     }
 
     /**
+     * Compile views into a directory of the current locale.
+     *
+     * Folded components render translations at compile time, so views compiled in one
+     * locale can't be shared with another. Function names include the locale as well,
+     * so a process that renders several locales doesn't reuse another locale's functions.
+     */
+    public function useLocaleCompiledPath(): void
+    {
+        $locale = app('translator')->getLocale();
+
+        if ($locale === $this->locale) {
+            return;
+        }
+
+        $this->locale = $locale;
+
+        $locale = Utils::$locale = preg_replace('/[^A-Za-z0-9_-]/', '_', $locale);
+
+        $path = rtrim(config('view.compiled'), '/\\').'/'.$locale;
+
+        (fn () => $this->cachePath = $path)->call($this->bladeCompiler);
+
+        app('view.engine.resolver')->resolve('blade')->forgetCompiledOrNotExpired();
+    }
+
+    /**
      * Mark the beginning of a fold operation.
      */
     public function startFolding(): void
@@ -437,5 +466,6 @@ class BlazeManager
     {
         $this->foldedEvents = [];
         $this->expiredMemo = [];
+        $this->locale = null;
     }
 }

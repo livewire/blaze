@@ -114,3 +114,19 @@ test('renders components with a custom compiled extension', function () {
 
     view('mix')->render();
 })->throwsNoExceptions();
+
+test('renders translations in folded and memoized components in the current locale', function () {
+    app('translator')->addLines(['*.Save & close' => 'Uložiť a zavrieť'], 'sk');
+
+    app()->setLocale('sk');
+
+    expect(substr_count(view('translated')->render(), 'aria-label="Uložiť a zavrieť"'))->toBe(3);
+
+    app()->setLocale('en');
+
+    expect(substr_count(view('translated')->render(), 'aria-label="Save &amp; close"'))->toBe(3);
+});
+
+test('renders components after the locale changes mid-render', function () {
+    expect(view('locale-switch')->render())->toContain('<input');
+});

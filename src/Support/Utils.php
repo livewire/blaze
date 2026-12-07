@@ -17,6 +17,11 @@ class Utils
     public const COMPILED_VERSION = 'v3';
 
     /**
+     * Locale views are compiled in, since folded components render translations at compile time.
+     */
+    public static ?string $locale = null;
+
+    /**
      * Parse a @blaze directive expression into its parameters.
      */
     public static function parseBlazeDirective(string $expression): array
@@ -39,6 +44,6 @@ class Utils
      */
     public static function hash(string $componentPath): string
     {
-        return hash('xxh128', self::COMPILED_VERSION . $componentPath);
+        return hash('xxh128', self::COMPILED_VERSION . self::$locale . $componentPath);
     }
 }
