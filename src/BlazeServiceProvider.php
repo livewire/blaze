@@ -166,6 +166,10 @@ class BlazeServiceProvider extends ServiceProvider
                 return $input;
             }
 
+            if (! $blaze->shouldParse($input, $path)) {
+                return (new FrontMatter)->compileVersion().$input;
+            }
+
             return $blaze->collectAndAppendFrontMatter($input, function ($input) use ($path, $blaze) {
                 return $blaze->compile($input, $path);
             });

@@ -131,6 +131,28 @@ class BlazeManager
     }
 
     /**
+     * Determine whether a view can contain work for the Blaze parser.
+     */
+    public function shouldParse(string $template, ?string $path = null): bool
+    {
+        if (
+            str_contains($template, '<x-')
+            || str_contains($template, '<flux:')
+            || str_contains($template, '@blaze')
+        ) {
+            return true;
+        }
+
+        if (! $path) {
+            return false;
+        }
+
+        return $this->config->shouldCompile($path)
+            || $this->config->shouldMemoize($path)
+            || $this->config->shouldFold($path);
+    }
+
+    /**
      * Compile a template within an @unblaze block (no folding, no wrapping).
      */
     public function compileForUnblaze(string $template): string

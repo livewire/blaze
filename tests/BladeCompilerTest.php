@@ -79,3 +79,10 @@ test('doesnt resolve blade compiler from the container when using debug mode wit
 
     $compiler->compile(fixture_path('views/blaze.blade.php'));
 })->throwsNoExceptions();
+
+test('skips Blaze parsing for large templates without component tags', function () {
+    $template = str_repeat('OpenAPI endpoint documentation. ', 85000);
+    $compiled = app('blade.compiler')->compileString($template);
+
+    expect($compiled)->toContain($template);
+});
