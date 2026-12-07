@@ -11,6 +11,8 @@ use Illuminate\View\Compilers\BladeCompiler;
 use Illuminate\View\Compilers\Compiler;
 use Illuminate\View\ComponentAttributeBag;
 use Livewire\Blaze\BladeService;
+use Livewire\Blaze\Exceptions\UnsafeFoldException;
+use Livewire\Blaze\Folder\FoldingErrorBag;
 use Livewire\Blaze\FrontMatter;
 use Livewire\Blaze\Support\Directives;
 use Livewire\Blaze\Support\Utils;
@@ -182,6 +184,23 @@ class BlazeRuntime
     }
 
     /**
+     * Stop folding when a prop holds a placeholder, while folding.
+     *
+     * A prop can decide what a component renders, like an <a> or a <button> for an href,
+     * so a placeholder there would decide it for every runtime value.
+     *
+     * @see \Livewire\Blaze\Folder\Folder::fold()
+     */
+    public static function ensureFoldableProps(array $props): void
+    {
+        foreach ($props as $name => $value) {
+            if (is_string($value) && str_contains($value, 'BLAZE_PLACEHOLDER_')) {
+                throw new UnsafeFoldException("Prop [{$name}] is dynamic.");
+            }
+        }
+    }
+
+    /**
      * Merge an attribute bag passed with :attributes into the component's own attributes.
      *
      * A value that's not a bag stays an attribute and is escaped like any other bound value.
@@ -349,7 +368,7 @@ class BlazeRuntime
     public function __get(string $name): mixed
     {
         return match ($name) {
-            'errors' => $this->env->getShared()['errors'] ?? new ViewErrorBag,
+            'errors' => $this->folding ? new FoldingErrorBag : ($this->env->getShared()['errors'] ?? new ViewErrorBag),
             'compiledPath' => $this->getCompiledPath(),
             default => throw new \InvalidArgumentException("Property {$name} does not exist"),
         };
