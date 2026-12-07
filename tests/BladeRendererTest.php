@@ -12,9 +12,11 @@ beforeEach(fn () => app(BladeRenderer::class)->deleteTemporaryCacheDirectory());
 test('compiles component source into the temporary cache', function () {
     $path = fixture_path('views/components/foldable/input.blade.php');
 
-    app(BladeRenderer::class)->render($path);
+    $renderer = app(BladeRenderer::class);
 
-    expect(File::exists(config('view.compiled').'/blaze/'.basename(app(BladeCompiler::class)->getCompiledPath($path))))->toBeTrue();
+    $renderer->render($path);
+
+    expect(File::exists($renderer->getTemporaryCachePath().'/'.basename(app(BladeCompiler::class)->getCompiledPath($path))))->toBeTrue();
 });
 
 test('makes attributes available to aware props', function () {

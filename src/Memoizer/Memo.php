@@ -25,7 +25,8 @@ class Memo
             return null;
         }
 
-        return 'blaze_memoized_' . $name . ':' . hash('xxh128', $encoded);
+        // Memoized output can contain translations, so it's kept per locale...
+        return 'blaze_memoized_' . $name . ':' . app('translator')->getLocale() . ':' . hash('xxh128', $encoded);
     }
 
     /**
