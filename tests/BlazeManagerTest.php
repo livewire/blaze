@@ -24,6 +24,30 @@ test('compileForFolding preserves php directives', function () {
     expect(Blaze::compileForFolding($input))->toBe($input);
 });
 
+test('shouldParse skips plain views outside the optimized scope', function () {
+    $template = str_repeat('Generated Scribe documentation. ', 90000);
+    $path = fixture_path('views/plain.blade.php');
+
+    expect(Blaze::shouldParse($template, $path))->toBeFalse();
+});
+
+test('shouldParse keeps component templates in the Blaze pipeline', function () {
+    expect(Blaze::shouldParse('<x-button />'))->toBeTrue();
+});
+
+test('shouldParse keeps explicitly optimized views in the Blaze pipeline', function () {
+    $path = fixture_path('views/blaze.blade.php');
+
+    Blaze::optimize()->in($path);
+
+    expect(Blaze::shouldParse('Plain component template.', $path))->toBeTrue();
+});
+
+test('shouldParse keeps explicitly marked views in the Blaze pipeline', function () {
+    expect(Blaze::shouldParse('@blaze'))
+        ->toBeTrue();
+});
+
 test('compileForUnblaze does not restore raw blocks', function () {
     $input = '@php /* uncompiled */ @endphp';
 
