@@ -107,6 +107,22 @@ class Folder
             return false;
         }
 
+        // Callers of the component being compiled can provide @aware values at runtime
+        if ($node->inComponentTemplate) {
+            $awareProps = [
+                ...$source->directives->aware(),
+                ...$this->manager->templateAwareProps($source),
+            ];
+
+            foreach ($awareProps as $prop) {
+                if (! isset($node->attributes[$prop])
+                    && ! isset($node->parentsAttributes[$prop])
+                ) {
+                    return false;
+                }
+            }
+        }
+
         $dynamicAttributes = array_filter($node->attributes, fn ($attribute) => ! $attribute->isStaticValue());
 
         foreach ($source->directives->aware() as $prop) {

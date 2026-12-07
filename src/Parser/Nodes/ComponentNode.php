@@ -10,6 +10,9 @@ class ComponentNode extends Node
     /** Pre-computed by the Walker before children are compiled to TextNodes. */
     public bool $hasAwareDescendants = false;
 
+    /** Set by the Walker when the template being compiled is itself a Blaze component. */
+    public bool $inComponentTemplate = false;
+
     public function __construct(
         public string $name,
         public string $prefix,
