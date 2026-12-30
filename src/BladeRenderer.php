@@ -64,6 +64,9 @@ class BladeRenderer
 
         $restoreCompiler = $this->freezeObjectProperties($this->blade, [
             'cachePath' => $temporaryCachePath,
+            // Laravel 13.50 remembers compiled paths (laravel/framework#63135).
+            // Paths resolved while folding must not outlive the fold.
+            ...(property_exists($this->blade, 'compiledPaths') ? ['compiledPaths' => []] : []),
             'rawBlocks' => [],
             'footer' => [],
             'prepareStringsForCompilationUsing' => [
