@@ -139,3 +139,12 @@ test('recompiles stale cache when source and compiled timestamps are equal', fun
         File::deleteDirectory($dir);
     }
 });
+
+test('does not leave compiled paths of the temporary cache behind', function () {
+    $path = fixture_path('views/components/foldable/input.blade.php');
+    $blade = app(BladeCompiler::class);
+
+    app(BladeRenderer::class)->render($path);
+
+    expect(dirname($blade->getCompiledPath($path)))->toBe(invade($blade)->cachePath);
+});
